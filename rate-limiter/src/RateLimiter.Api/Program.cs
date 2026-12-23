@@ -9,7 +9,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(services =>
 {
     var options = services.GetRequiredService<IOptions<RateLimitOptions>>().Value;
-    return new KeyedRateLimiter(options.Algorithm, options.Limit, options.Window, services.GetRequiredService<TimeProvider>());
+    return new KeyedRateLimiter(options.Limit, options.Window, services.GetRequiredService<TimeProvider>());
 });
 builder.Services.AddSingleton<RateLimitMetrics>();
 builder.Services.AddHealthChecks();
@@ -20,8 +20,8 @@ var app = builder.Build();
 app.Services.GetRequiredService<KeyedRateLimiter>();
 var settings = app.Services.GetRequiredService<IOptions<RateLimitOptions>>().Value;
 app.Logger.LogInformation(
-    "Rate limiting with {Algorithm}: {Limit} requests per {Window} per client",
-    settings.Algorithm, settings.Limit, settings.Window);
+    "Rate limiting with token bucket: {Limit} requests per {Window} per client",
+    settings.Limit, settings.Window);
 
 // Health checks come from load balancers and orchestrators; never throttle them.
 app.MapHealthChecks("/healthz");

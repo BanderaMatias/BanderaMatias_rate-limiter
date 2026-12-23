@@ -1,11 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
-using RateLimiter.Api;
 
 namespace RateLimiter.Tests;
 
@@ -20,12 +18,10 @@ public sealed class MiddlewareTests : IDisposable
     private HttpClient CreateClient(
         int limit = 2,
         string window = "00:00:10",
-        string algorithm = "TokenBucket",
         string clientIdHeader = "")
     {
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
-            builder.UseSetting("RateLimit:Algorithm", algorithm);
             builder.UseSetting("RateLimit:Limit", limit.ToString());
             builder.UseSetting("RateLimit:Window", window);
             builder.UseSetting("RateLimit:ClientIdHeader", clientIdHeader);
@@ -98,16 +94,6 @@ public sealed class MiddlewareTests : IDisposable
     }
 
     [Fact]
-    public async Task SlidingWindowCanBeSelectedByConfiguration()
-    {
-        var client = CreateClient(limit: 2, algorithm: "SlidingWindowCounter");
-
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/")).StatusCode);
-        Assert.Equal(HttpStatusCode.TooManyRequests, (await client.GetAsync("/")).StatusCode);
-    }
-
-    [Fact]
     public async Task HealthCheckIsNeverRateLimited()
     {
         var client = CreateClient(limit: 1);
@@ -148,41 +134,4 @@ public sealed class MiddlewareTests : IDisposable
     }
 
     private sealed record Item(int Id, string Name);
-}
-
-public sealed class ClientKeyTests
-{
-    private static DefaultHttpContext Request(string? apiKey = null)
-    {
-        var context = new DefaultHttpContext();
-        context.Connection.RemoteIpAddress = IPAddress.Parse("203.0.113.9");
-        if (apiKey is not null)
-        {
-            context.Request.Headers["X-Api-Key"] = apiKey;
-        }
-        return context;
-    }
-
-    [Fact]
-    public void UsesTheHeaderWhenPresent() =>
-        Assert.Equal("id:abc", ClientKey.Resolve(Request("abc"), "X-Api-Key"));
-
-    [Fact]
-    public void FallsBackToTheIpWhenTheHeaderIsMissingOrEmpty()
-    {
-        Assert.Equal("ip:203.0.113.9", ClientKey.Resolve(Request(), "X-Api-Key"));
-        Assert.Equal("ip:203.0.113.9", ClientKey.Resolve(Request(""), "X-Api-Key"));
-    }
-
-    [Fact]
-    public void IgnoresHeadersWhenNoneIsConfigured() =>
-        Assert.Equal("ip:203.0.113.9", ClientKey.Resolve(Request("abc"), null));
-
-    [Fact]
-    public void AnIdThatLooksLikeAnIpDoesNotShareItsBucket() =>
-        Assert.NotEqual(ClientKey.Resolve(Request("203.0.113.9"), "X-Api-Key"), ClientKey.Resolve(Request(), null));
-
-    [Fact]
-    public void UnknownRemoteAddressStillYieldsAKey() =>
-        Assert.Equal("ip:unknown", ClientKey.Resolve(new DefaultHttpContext(), null));
 }

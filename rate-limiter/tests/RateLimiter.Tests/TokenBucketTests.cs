@@ -11,7 +11,7 @@ public sealed class TokenBucketTests
 
     public TokenBucketTests()
     {
-        _limiter = new KeyedRateLimiter(RateLimitAlgorithm.TokenBucket, 4, TimeSpan.FromSeconds(1), _time);
+        _limiter = new KeyedRateLimiter(4, TimeSpan.FromSeconds(1), _time);
     }
 
     private RateLimitDecision Acquire() => _limiter.TryAcquire("client");

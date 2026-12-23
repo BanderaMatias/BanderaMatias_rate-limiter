@@ -1,8 +1,8 @@
 namespace RateLimiter.Core;
 
 /// <summary>
-/// Thread-safe, in-memory rate limiter that keeps independent state per key
-/// (a client IP, an API key, ...). Allows <c>limit</c> requests per <c>window</c> using the chosen algorithm.
+/// Thread-safe, in-memory rate limiter with one token bucket per key (a client IP, an API key, ...).
+/// Allows bursts of up to <c>limit</c> requests, and <c>limit</c> requests per <c>window</c> on average.
 /// </summary>
 /// <remarks>
 /// All keys share one lock. Each check is a dictionary lookup plus a few arithmetic operations,
@@ -12,18 +12,17 @@ namespace RateLimiter.Core;
 public sealed class KeyedRateLimiter
 {
     private readonly RateLimitPolicy _policy;
-    private readonly RateLimitAlgorithm _algorithm;
     private readonly TimeProvider _time;
     private readonly long _startTimestamp;
 
     private readonly Lock _lock = new();
-    private readonly Dictionary<string, IKeyState> _states = [];
+    private readonly Dictionary<string, TokenBucketState> _states = [];
     private TimeSpan _lastSweep;
 
     /// <exception cref="ArgumentOutOfRangeException">
     /// <paramref name="limit"/> or <paramref name="window"/> is not positive, or the rate is above one request per tick (100 ns).
     /// </exception>
-    public KeyedRateLimiter(RateLimitAlgorithm algorithm, int limit, TimeSpan window, TimeProvider? time = null)
+    public KeyedRateLimiter(int limit, TimeSpan window, TimeProvider? time = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(window, TimeSpan.Zero);
@@ -31,13 +30,8 @@ public sealed class KeyedRateLimiter
         {
             throw new ArgumentOutOfRangeException(nameof(limit), $"{limit} requests per {window} is more than one per tick.");
         }
-        if (!Enum.IsDefined(algorithm))
-        {
-            throw new ArgumentOutOfRangeException(nameof(algorithm), algorithm, "Unknown algorithm.");
-        }
 
         _policy = new RateLimitPolicy(limit, window);
-        _algorithm = algorithm;
         _time = time ?? TimeProvider.System;
         _startTimestamp = _time.GetTimestamp();
     }
@@ -65,7 +59,7 @@ public sealed class KeyedRateLimiter
 
             if (!_states.TryGetValue(key, out var state))
             {
-                state = NewState(now);
+                state = new TokenBucketState(_policy, now);
                 _states.Add(key, state);
             }
 
@@ -90,27 +84,4 @@ public sealed class KeyedRateLimiter
         }
         _lastSweep = now;
     }
-
-    private IKeyState NewState(TimeSpan now) => _algorithm switch
-    {
-        RateLimitAlgorithm.TokenBucket => new TokenBucketState(_policy, now),
-        RateLimitAlgorithm.SlidingWindowCounter => new SlidingWindowCounterState(_policy, now),
-        _ => throw new InvalidOperationException($"Unknown algorithm {_algorithm}."),
-    };
-}
-
-internal sealed record RateLimitPolicy(int Limit, TimeSpan Window)
-{
-    /// <summary>Refill time of one token. Integer division: at most 1 tick per token faster than exact.</summary>
-    public long TicksPerToken => Window.Ticks / Limit;
-}
-
-/// <summary>Per-key algorithm state. Not thread-safe: <see cref="KeyedRateLimiter"/> serializes access.</summary>
-/// <remarks><c>now</c> is monotonic time and never decreases between calls.</remarks>
-internal interface IKeyState
-{
-    RateLimitDecision TryAcquire(TimeSpan now);
-
-    /// <summary>True when this state would make the same decisions as a brand-new one.</summary>
-    bool IsIdle(TimeSpan now);
 }

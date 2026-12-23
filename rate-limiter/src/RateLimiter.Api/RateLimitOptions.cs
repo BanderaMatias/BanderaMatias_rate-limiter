@@ -1,13 +1,9 @@
-using RateLimiter.Core;
-
 namespace RateLimiter.Api;
 
 /// <summary>Bound from the "RateLimit" configuration section (appsettings.json or RateLimit__* env vars).</summary>
 public sealed class RateLimitOptions
 {
     public const string Section = "RateLimit";
-
-    public RateLimitAlgorithm Algorithm { get; set; } = RateLimitAlgorithm.TokenBucket;
 
     public int Limit { get; set; } = 10;
 
