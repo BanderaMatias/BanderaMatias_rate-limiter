@@ -1,8 +1,8 @@
 namespace RateLimiter.Core;
 
-/// <summary>The outcome of one rate-limit check.</summary>
-/// <param name="Allowed">Whether the request may proceed.</param>
-/// <param name="Limit">The configured number of requests per window.</param>
-/// <param name="Remaining">How many more requests the client could make right now.</param>
-/// <param name="RetryAfter">How long until a request would be allowed. Zero when <paramref name="Allowed"/>.</param>
+/// <summary>El resultado de una verificación del límite.</summary>
+/// <param name="Allowed">Si la request puede continuar.</param>
+/// <param name="Limit">La cantidad configurada de requests por ventana.</param>
+/// <param name="Remaining">Cuántas requests más podría hacer el cliente en este momento.</param>
+/// <param name="RetryAfter">Cuánto falta para que se permita una request. Es cero cuando <paramref name="Allowed"/> es verdadero.</param>
 public readonly record struct RateLimitDecision(bool Allowed, int Limit, int Remaining, TimeSpan RetryAfter);

@@ -2,6 +2,6 @@ namespace RateLimiter.Core;
 
 internal sealed record RateLimitPolicy(int Limit, TimeSpan Window)
 {
-    /// <summary>Refill time of one token. Integer division: at most 1 tick per token faster than exact.</summary>
+    /// <summary>Tiempo de recarga de una ficha. Es una división entera: como mucho, 1 tick por ficha más rápido que el valor exacto.</summary>
     public long TicksPerToken => Window.Ticks / Limit;
 }

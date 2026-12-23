@@ -2,7 +2,6 @@ using System.Diagnostics.Metrics;
 
 namespace RateLimiter.Api;
 
-/// <summary>Publishes a "ratelimiter.decisions" counter tagged by outcome (view with dotnet-counters or OpenTelemetry).</summary>
 public sealed class RateLimitMetrics
 {
     public const string MeterName = "RateLimiter.Api";

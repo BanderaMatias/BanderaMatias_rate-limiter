@@ -5,7 +5,7 @@ namespace RateLimiter.Tests;
 
 public sealed class TokenBucketTests
 {
-    // 4 requests per second: one token every 250 ms.
+    // 4 requests por segundo: una ficha cada 250 ms.
     private readonly FakeTimeProvider _time = new();
     private readonly KeyedRateLimiter _limiter;
 
@@ -52,7 +52,7 @@ public sealed class TokenBucketTests
     {
         Drain();
 
-        // 600 ms buys 2.4 tokens: two requests, then 0.4 of a token left over.
+        // 600 ms equivalen a 2,4 fichas: alcanza para dos requests y sobran 0,4 fichas.
         _time.Advance(TimeSpan.FromMilliseconds(600));
         Assert.True(Acquire().Allowed);
         Assert.True(Acquire().Allowed);
@@ -93,7 +93,7 @@ public sealed class TokenBucketTests
     {
         Drain();
 
-        // Requests every 100 ms for 10 s: only one per 250 ms gets through.
+        // Una request cada 100 ms durante 10 s: solo pasa una cada 250 ms.
         var allowed = 0;
         for (var i = 0; i < 100; i++)
         {

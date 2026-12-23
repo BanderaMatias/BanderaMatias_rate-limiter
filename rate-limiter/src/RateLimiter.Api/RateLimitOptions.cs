@@ -1,6 +1,5 @@
 namespace RateLimiter.Api;
 
-/// <summary>Bound from the "RateLimit" configuration section (appsettings.json or RateLimit__* env vars).</summary>
 public sealed class RateLimitOptions
 {
     public const string Section = "RateLimit";
@@ -10,8 +9,8 @@ public sealed class RateLimitOptions
     public TimeSpan Window { get; set; } = TimeSpan.FromSeconds(1);
 
     /// <summary>
-    /// Header that identifies the client (e.g. "X-Api-Key"). When unset, or when a request
-    /// does not send it, the client is identified by its IP address.
+    /// Header que identifica al cliente. Si no está configurado, o si la
+    /// request no lo envía, el cliente se identifica por su dirección IP.
     /// </summary>
     public string? ClientIdHeader { get; set; }
 }
