@@ -3,7 +3,7 @@ using RateLimiter.Core;
 
 namespace RateLimiter.Tests;
 
-/// <summary>Validation, key isolation, concurrency and eviction. The refill arithmetic is in <see cref="TokenBucketTests"/>.</summary>
+/// <summary>Validación, aislamiento entre claves, concurrencia y desalojo. Las cuentas de la recarga están en <see cref="TokenBucketTests"/>.</summary>
 public sealed class KeyedRateLimiterTests
 {
     private static readonly TimeSpan Window = TimeSpan.FromSeconds(1);
@@ -16,7 +16,7 @@ public sealed class KeyedRateLimiterTests
     [InlineData(-1, 10_000_000)]
     [InlineData(1, 0)]
     [InlineData(1, -10_000_000)]
-    [InlineData(11, 10)] // more than one request per tick
+    [InlineData(11, 10)] // más de una request por tick
     public void RejectsInvalidSettings(int limit, long windowTicks)
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
@@ -47,7 +47,7 @@ public sealed class KeyedRateLimiterTests
     [Fact]
     public void ConcurrentRequestsNeverExceedTheLimit()
     {
-        // Time is frozen, so exactly `limit` requests per key may succeed however the threads interleave.
+        // El tiempo está congelado: deben permitirse exactamente `limit` requests por clave, sin importar cómo se intercalen los hilos.
         const int limit = 100;
         const int keys = 8;
         var limiter = Create(limit);
@@ -68,8 +68,8 @@ public sealed class KeyedRateLimiterTests
     [Fact]
     public void RetryAfterIsTheExactWaitUntilTheNextAllowedRequest()
     {
-        // Property check over a pseudo-random but reproducible traffic pattern. Rejected requests
-        // have no side effects, so we can probe one tick before RetryAfter and then at RetryAfter.
+        // Test de propiedad sobre un tráfico pseudoaleatorio pero reproducible. Las requests rechazadas
+        // no gastan fichas, así que se puede probar un tick antes de RetryAfter y después justo en RetryAfter.
         var limiter = Create(7);
         var random = new Random(12345);
         var rejections = 0;
@@ -103,7 +103,7 @@ public sealed class KeyedRateLimiterTests
         limiter.TryAcquire("gone");
 
         _time.Advance(Window);
-        limiter.TryAcquire("new"); // eviction runs inline, at most once per window
+        limiter.TryAcquire("new"); // el desalojo corre en línea, como máximo una vez por ventana
 
         Assert.Equal(1, limiter.TrackedKeys);
     }
@@ -116,7 +116,7 @@ public sealed class KeyedRateLimiterTests
         _time.Advance(0.9 * Window);
         limiter.TryAcquire("recent");
         _time.Advance(0.1 * Window);
-        limiter.TryAcquire("other"); // triggers eviction: "recent" has not refilled yet
+        limiter.TryAcquire("other"); // dispara el desalojo: "recent" todavía no se recargó
 
         Assert.Equal(2, limiter.TrackedKeys);
     }

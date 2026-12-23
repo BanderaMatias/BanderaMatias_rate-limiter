@@ -1,14 +1,5 @@
 namespace RateLimiter.Core;
 
-/// <summary>
-/// Thread-safe, in-memory rate limiter with one token bucket per key (a client IP, an API key, ...).
-/// Allows bursts of up to <c>limit</c> requests, and <c>limit</c> requests per <c>window</c> on average.
-/// </summary>
-/// <remarks>
-/// All keys share one lock. Each check is a dictionary lookup plus a few arithmetic operations,
-/// so the lock is held for well under a microsecond; sharding it would only pay off at a request
-/// rate where a single process is the wrong architecture anyway (see DESIGN.md).
-/// </remarks>
 public sealed class KeyedRateLimiter
 {
     private readonly RateLimitPolicy _policy;
@@ -20,7 +11,7 @@ public sealed class KeyedRateLimiter
     private TimeSpan _lastSweep;
 
     /// <exception cref="ArgumentOutOfRangeException">
-    /// <paramref name="limit"/> or <paramref name="window"/> is not positive, or the rate is above one request per tick (100 ns).
+    /// <paramref name="limit"/> o <paramref name="window"/> no es positivo, o el ritmo supera una request por tick (100 ns).
     /// </exception>
     public KeyedRateLimiter(int limit, TimeSpan window, TimeProvider? time = null)
     {
@@ -36,20 +27,19 @@ public sealed class KeyedRateLimiter
         _startTimestamp = _time.GetTimestamp();
     }
 
-    /// <summary>Number of keys currently holding state. Exposed for tests of the eviction logic.</summary>
+    /// <summary>Cantidad de claves con estado guardado. Se expone para testear el desalojo.</summary>
     internal int TrackedKeys
     {
         get { lock (_lock) return _states.Count; }
     }
 
-    /// <summary>Records a request for <paramref name="key"/> if it is within the limit.</summary>
+    /// <summary>Registra una request de <paramref name="key"/> si está dentro del límite.</summary>
     public RateLimitDecision TryAcquire(string key)
     {
         ArgumentNullException.ThrowIfNull(key);
 
         lock (_lock)
         {
-            // Monotonic time since construction: immune to wall-clock adjustments.
             var now = _time.GetElapsedTime(_startTimestamp);
 
             if (now - _lastSweep >= _policy.Window)
@@ -68,13 +58,11 @@ public sealed class KeyedRateLimiter
     }
 
     /// <summary>
-    /// Drops the state of keys that have been quiet long enough to be indistinguishable from a new key,
-    /// so memory stays proportional to active clients and eviction never changes a decision.
-    /// Runs inline, at most once per window, instead of on a background timer: no extra thread, no lifecycle to manage.
+    /// Descarta el estado de las claves que llevan inactivas lo suficiente como para ser iguales a una nueva.
+    /// Corre en línea, como máximo una vez por ventana.
     /// </summary>
     private void EvictIdleKeys(TimeSpan now)
     {
-        // Removing while enumerating is allowed for Dictionary<K,V> since .NET Core 3.0.
         foreach (var (key, state) in _states)
         {
             if (state.IsIdle(now))

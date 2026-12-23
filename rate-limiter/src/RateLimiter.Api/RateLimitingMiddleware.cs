@@ -5,8 +5,8 @@ using RateLimiter.Core;
 namespace RateLimiter.Api;
 
 /// <summary>
-/// Checks every request against the limiter. Allowed requests continue down the pipeline;
-/// the rest get 429 Too Many Requests. Both carry the X-Ratelimit-* headers from the book.
+/// Consulta al limitador por cada request. Las permitidas siguen por el pipeline;
+/// el resto recibe 429 Too Many Requests.
 /// </summary>
 public sealed class RateLimitingMiddleware(
     RequestDelegate next,
@@ -31,7 +31,7 @@ public sealed class RateLimitingMiddleware(
             return;
         }
 
-        // Headers carry whole seconds; round up so a client that waits that long is never rejected again.
+        // Los headers usan segundos enteros; se redondea hacia arriba para que el cliente no vuelva antes de tiempo.
         var retryAfterSeconds = Math.Max(1, (long)Math.Ceiling(decision.RetryAfter.TotalSeconds))
             .ToString(CultureInfo.InvariantCulture);
         headers["X-Ratelimit-Retry-After"] = retryAfterSeconds;

@@ -7,7 +7,7 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace RateLimiter.Tests;
 
-/// <summary>End-to-end tests through the real ASP.NET Core pipeline, with a fake clock.</summary>
+/// <summary>Tests de punta a punta sobre el pipeline real de ASP.NET Core, con un reloj falso.</summary>
 public sealed class MiddlewareTests : IDisposable
 {
     private readonly FakeTimeProvider _time = new();
@@ -50,7 +50,7 @@ public sealed class MiddlewareTests : IDisposable
     [Fact]
     public async Task RequestOverTheLimitGets429WithRetryAfter()
     {
-        // 2 per 10 s with a token bucket: one token every 5 s.
+        // 2 cada 10 s con token bucket: una ficha cada 5 s.
         var client = CreateClient(limit: 2, window: "00:00:10");
         await client.GetAsync("/");
         await client.GetAsync("/");
@@ -80,7 +80,7 @@ public sealed class MiddlewareTests : IDisposable
     [Fact]
     public async Task RetryAfterIsRoundedUpToWholeSeconds()
     {
-        // 3 per second: the next token is 333 ms away, which must be reported as 1 s, not 0.
+        // 3 por segundo: faltan 333 ms para la próxima ficha, que deben informarse como 1 s y no como 0.
         var client = CreateClient(limit: 3, window: "00:00:01");
         for (var i = 0; i < 3; i++)
         {
@@ -114,7 +114,7 @@ public sealed class MiddlewareTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, (await Send(client, "alice")).StatusCode);
         Assert.Equal(HttpStatusCode.TooManyRequests, (await Send(client, "alice")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Send(client, "bob")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await Send(client, apiKey: null)).StatusCode); // falls back to IP
+        Assert.Equal(HttpStatusCode.OK, (await Send(client, apiKey: null)).StatusCode); // usa la IP
 
         static Task<HttpResponseMessage> Send(HttpClient client, string? apiKey)
         {
